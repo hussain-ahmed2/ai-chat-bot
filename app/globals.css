@@ -1,7 +1,9 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 body {
-	@apply bg-neutral-50 text-neutral-900;
+	@apply bg-white text-neutral-950;
+	font-family: Arial, Helvetica, sans-serif;
 }
 
 * {
@@ -34,4 +36,30 @@ body {
 .firefox-scrollbar {
 	scrollbar-width: thin; /* options: auto | thin | none */
 	scrollbar-color: #888 #f0f0f0; /* thumb color | track color */
+}
+
+/* Custom scrollbar for code blocks */
+pre {
+	overflow-x: auto; /* horizontal scrolling */
+	scrollbar-width: thin; /* Firefox */
+	scrollbar-color: #888 transparent; /* Firefox thumb | track */
+}
+
+/* Webkit browsers: Chrome, Edge, Safari */
+pre::-webkit-scrollbar {
+	height: 6px; /* horizontal scrollbar */
+}
+
+pre::-webkit-scrollbar-track {
+	background: transparent;
+	border-radius: 3px;
+}
+
+pre::-webkit-scrollbar-thumb {
+	background-color: #888;
+	border-radius: 3px;
+}
+
+pre::-webkit-scrollbar-thumb:hover {
+	background-color: #555;
 }

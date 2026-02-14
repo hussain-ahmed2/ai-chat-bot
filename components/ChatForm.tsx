@@ -4,6 +4,8 @@ import { useState, useRef, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { motion, AnimatePresence } from "motion/react";
+import { ArrowDown } from "lucide-react";
+import Link from "next/link";
 
 export type ChatHistory = {
 	role: "user" | "model";
@@ -15,6 +17,28 @@ export default function ChatForm() {
 	const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState("");
+	const [isAtBottom, setIsAtBottom] = useState(true);
+	const chatContainerRef = useRef<HTMLDivElement | null>(null);
+
+	useEffect(() => {
+		const container = chatContainerRef.current;
+		if (!container) return;
+
+		const handleScroll = () => {
+			const { scrollTop, scrollHeight, clientHeight } = container;
+			// consider "bottom" if within 50px of end
+			setIsAtBottom(scrollTop + clientHeight >= scrollHeight - 50);
+		};
+
+		container.addEventListener("scroll", handleScroll);
+		return () => container.removeEventListener("scroll", handleScroll);
+	}, []);
+
+	useEffect(() => {
+		if (isAtBottom) {
+			bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+		}
+	}, [chatHistory, isLoading, isAtBottom]);
 
 	const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -127,8 +151,11 @@ export default function ChatForm() {
 			{error && <p className="text-red-500 text-sm">{error}</p>}
 
 			{/* Chat Window */}
-			<div className="rounded-lg overflow-hidden border">
-				<div className="flex flex-col space-y-4 max-h-125 overflow-y-auto p-2 rounded-lg bg-neutral-50">
+			<div className="rounded-lg overflow-hidden border relative">
+				<div
+					ref={chatContainerRef}
+					className="flex flex-col space-y-4 max-h-125 overflow-y-auto p-2 rounded-lg bg-neutral-50"
+				>
 					<AnimatePresence initial={false}>
 						{chatHistory.length > 0 ? (
 							chatHistory.map((chat, idx) => (
@@ -138,17 +165,90 @@ export default function ChatForm() {
 									animate={{ opacity: 1, y: 0 }}
 									exit={{ opacity: 0, y: -10 }}
 									transition={{ duration: 0.2 }}
-									className={`max-w-[80%] firefox-scrollbar p-3 rounded-2xl whitespace-pre-wrap wrap-break-word ${
-										chat.role === "user" ? "bg-sky-500 text-white ml-auto" : "bg-white border"
+									className={`max-w-[80%] p-3 rounded-2xl whitespace-pre-wrap wrap-break-words ${
+										chat.role === "user"
+											? "bg-sky-500 text-white ml-auto text-right" // user: right-aligned
+											: "bg-white text-neutral-800 border ml-0" // AI: left-aligned
 									}`}
 								>
 									<p className="text-xs font-semibold mb-1 opacity-70">
 										{chat.role === "user" ? "You" : "AI"}
 									</p>
+
 									{chat.parts.map((part, i) => (
-										<div key={i} className="prose prose-sm max-w-none">
-											<ReactMarkdown remarkPlugins={[remarkGfm]}>{part.text}</ReactMarkdown>
-										</div>
+										<ReactMarkdown
+											key={i}
+											remarkPlugins={[remarkGfm]}
+											components={{
+												h1: ({ children }) => (
+													<h1 className="text-2xl font-semibold">{children}</h1>
+												),
+												h2: ({ children }) => (
+													<h1 className="text-xl font-semibold">{children}</h1>
+												),
+												h3: ({ children }) => (
+													<h1 className="text-lg font-semibold">{children}</h1>
+												),
+												h4: ({ children }) => (
+													<h1 className="text-base font-semibold">{children}</h1>
+												),
+												h5: ({ children }) => (
+													<h1 className="text-sm font-semibold">{children}</h1>
+												),
+												h6: ({ children }) => (
+													<h1 className="text-xs font-semibold">{children}</h1>
+												),
+
+												p: ({ children }) => (
+													<p className="text-sm leading-relaxed my-0 wrap-break-words">
+														{children}
+													</p>
+												),
+												pre: ({ children }) => (
+													<pre className="bg-neutral-100 p-4 rounded overflow-x-auto text-sm font-mono mb-4">
+														{children}
+													</pre>
+												),
+
+												code: ({ children, className }) => (
+													<code
+														className={`bg-neutral-100 px-1 py-0.5 rounded text-sm font-mono wrap-break-words ${
+															className ?? ""
+														}`}
+													>
+														{children}
+													</code>
+												),
+
+												a: ({ href, children }) => (
+													<Link
+														href={href ?? "#"}
+														className="text-sky-500 hover:underline wrap-break-words"
+														target="_blank"
+														rel="noopener noreferrer"
+													>
+														{children}
+													</Link>
+												),
+
+												blockquote: ({ children }) => (
+													<blockquote className="border-l-2 border-neutral-300 pl-4 italic text-neutral-600 mb-4">
+														{children}
+													</blockquote>
+												),
+												ul: ({ children }) => (
+													<ul className="list-disc list-inside text-sm pl-5">{children}</ul>
+												),
+												ol: ({ children }) => (
+													<ol className="list-decimal list-inside text-sm pl-5">
+														{children}
+													</ol>
+												),
+												li: ({ children }) => <li className="">{children}</li>,
+											}}
+										>
+											{part.text}
+										</ReactMarkdown>
 									))}
 								</motion.div>
 							))
@@ -159,7 +259,9 @@ export default function ChatForm() {
 								exit={{ opacity: 0 }}
 								className="bg-white border px-4 py-2 rounded-2xl w-fit"
 							>
-								Hello, how can I help you?
+								<p className="text-xs font-semibold mb-1 opacity-70">AI</p>
+
+								<div className="prose prose-sm max-w-none">Hello there! How can I help you today?</div>
 							</motion.div>
 						)}
 					</AnimatePresence>
@@ -178,6 +280,14 @@ export default function ChatForm() {
 
 					<div ref={bottomRef} />
 				</div>
+				{!isAtBottom && (
+					<button
+						onClick={() => bottomRef.current?.scrollIntoView({ behavior: "smooth" })}
+						className="absolute bottom-4 right-4 bg-sky-500 text-white p-2 rounded-full shadow-lg hover:bg-sky-600 transition"
+					>
+						<ArrowDown className="size-4" />
+					</button>
+				)}
 			</div>
 		</div>
 	);
