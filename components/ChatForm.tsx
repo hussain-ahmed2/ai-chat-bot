@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowDown } from "lucide-react";
 import Link from "next/link";
+import { CodeBlock } from "./Code";
 
 export type ChatHistory = {
 	role: "user" | "model";
@@ -47,9 +48,30 @@ export default function ChatForm() {
 	}, [chatHistory, isLoading]);
 
 	const surpriseOptions = [
-		"Who won the latest Nobel Peace Prize?",
-		"Where does pizza come from?",
-		"How do you make a BLT sandwich?",
+		"How does React reconciliation work internally?",
+		"How does JWT authentication actually work?",
+		"How would you design a scalable chat application?",
+		"What is the difference between REST and GraphQL?",
+		"How does WebRTC establish peer-to-peer connections?",
+		"What are common performance bottlenecks in large React apps?",
+		"How does database indexing improve performance?",
+		"What’s the difference between access and refresh tokens?",
+		"How does load balancing work?",
+		"What is XSS and how do you prevent it?",
+		"How does HTTPS work under the hood?",
+		"What’s the difference between SQL and NoSQL?",
+		"How does hydration work in SSR frameworks?",
+		"What is ACID compliance?",
+		"How does Redis improve backend performance?",
+		"What is connection pooling?",
+		"How would you design a URL shortener?",
+		"What are common security mistakes in Express apps?",
+		"How does CI/CD pipeline work?",
+		"What is microservices architecture?",
+		"How does WebSocket differ from HTTP?",
+		"What happens during React rendering?",
+		"How does caching work in modern web apps?",
+		"What are React Server Components?",
 	];
 
 	const surprise = () => {
@@ -71,6 +93,8 @@ export default function ChatForm() {
 				method: "POST",
 				body: JSON.stringify({ history: [...chatHistory, userMessage], message }),
 			});
+
+			if (!response.ok) throw new Error(response.statusText);
 
 			if (!response.body) throw new Error("No response body!");
 
@@ -210,15 +234,21 @@ export default function ChatForm() {
 													</pre>
 												),
 
-												code: ({ children, className }) => (
-													<code
-														className={`bg-neutral-100 px-1 py-0.5 rounded text-sm font-mono wrap-break-words ${
-															className ?? ""
-														}`}
-													>
-														{children}
-													</code>
-												),
+												code: ({ children, className, node }) => {
+													const isInline =
+														node?.position?.start.line === node?.position?.end.line;
+
+													if (isInline) {
+														return (
+															<code
+																className={`bg-neutral-100 px-1 py-0.5 rounded text-sm font-mono wrap-break-words relative z-0 ${className ?? ""}`}
+															>
+																{children}
+															</code>
+														);
+													}
+													return <CodeBlock className={className}>{children}</CodeBlock>;
+												},
 
 												a: ({ href, children }) => (
 													<Link
